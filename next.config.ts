@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     // Temporairement désactivé pour le build de production (à corriger plus tard)
     ignoreBuildErrors: true,
   },
+  // Variables d'environnement pour le serveur
+  env: {
+    ENCRYPTION_KEY: process.env.ENCRYPTION_KEY,
+  },
   // Configuration de sécurité pour la production
   poweredByHeader: false,
   reactStrictMode: true,

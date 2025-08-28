@@ -1,5 +1,7 @@
 'use client';
 
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 import { useState, useEffect } from 'react';
 
 interface User {
@@ -19,7 +21,7 @@ interface Report {
   status: string;
   location: string;
   description: string;
-  tracking_code: string;
+  trackingCode: string;
   reporter_name?: string;
   reporter_email?: string;
   reporter_phone?: string;
@@ -198,7 +200,7 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
         report.corruption_type.toLowerCase().includes(searchTerm.toLowerCase()) ||
         report.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
         report.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        report.tracking_code.toLowerCase().includes(searchTerm.toLowerCase())
+        report.trackingCode.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
     
@@ -257,14 +259,14 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
       return;
     }
     
-    const subject = `AILC Tchad - Signalement #${report.tracking_code}`;
-    const body = `Bonjour,\n\nNous prenons contact avec vous concernant votre signalement #${report.tracking_code} déposé le ${formatDate(report.created_at)}.\n\nVotre signalement fait l'objet d'un suivi attentif de la part de nos équipes.\n\nCordialement,\nL'équipe AILC Tchad`;
+    const subject = `AILC Tchad - Signalement #${report.trackingCode}`;
+    const body = `Bonjour,\n\nNous prenons contact avec vous concernant votre signalement #${report.trackingCode} déposé le ${formatDate(report.created_at)}.\n\nVotre signalement fait l'objet d'un suivi attentif de la part de nos équipes.\n\nCordialement,\nL'équipe AILC Tchad`;
     
     if (report.reporter_email && report.reporter_email !== 'Non fourni') {
       window.location.href = `mailto:${report.reporter_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     } else {
       // Utiliser l'email de contact AILC
-      const adminBody = `Signalement: #${report.tracking_code}\nRapporteur: ${report.reporter_name}\nTéléphone: ${report.reporter_phone}\n\n${body}`;
+      const adminBody = `Signalement: #${report.trackingCode}\nRapporteur: ${report.reporter_name}\nTéléphone: ${report.reporter_phone}\n\n${body}`;
       window.location.href = `mailto:contact@ailc.td?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(adminBody)}`;
     }
   };
@@ -533,7 +535,7 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
         <html>
         <head>
           <meta charset="utf-8">
-          <title>Rapport AILC Tchad - ${reportId ? `Signalement #${dataToExport[0]?.tracking_code}` : 'Rapport Complet'}</title>
+          <title>Rapport AILC Tchad - ${reportId ? `Signalement #${dataToExport[0]?.trackingCode}` : 'Rapport Complet'}</title>
           <style>
             body { 
               font-family: Arial, sans-serif; 
@@ -698,7 +700,7 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
           
           ${dataToExport.map((report, index) => `
             <div class="report">
-              <h3>📋 Signalement #${report.tracking_code} ${dataToExport.length > 1 ? `(${index + 1}/${dataToExport.length})` : ''}</h3>
+              <h3>📋 Signalement #${report.trackingCode} ${dataToExport.length > 1 ? `(${index + 1}/${dataToExport.length})` : ''}</h3>
               
               <div class="report-section">
                 <div class="section-title">ℹ️ Informations Générales</div>
@@ -788,7 +790,7 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
                 <div class="section-title">📊 Informations de Suivi</div>
                 <div class="field">
                   <span class="label">Code de suivi:</span>
-                  <span class="value">${report.tracking_code}</span>
+                  <span class="value">${report.trackingCode}</span>
                 </div>
                 <div class="field">
                   <span class="label">Dernière mise à jour:</span>
@@ -826,6 +828,216 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
     } catch (error) {
       console.error('Erreur export:', error);
       alert('Erreur lors de l\'export');
+    }
+  };
+
+  const exportToZip = async (reportId?: string) => {
+    try {
+      const dataToExport = reportId ? 
+        reports.filter(r => r.id === reportId) : 
+        reports;
+      
+      if (dataToExport.length === 0) {
+        alert('Aucune donnée à exporter');
+        return;
+      }
+
+      const zip = new JSZip();
+
+      // Pour chaque déclaration
+      for (const report of dataToExport) {
+        const folderName = report.trackingCode;
+        const folder = zip.folder(folderName);
+        
+        if (!folder) continue;
+
+        // Créer le PDF de la déclaration
+        const htmlContent = `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <title>Déclaration ${report.trackingCode}</title>
+            <style>
+              body { 
+                font-family: Arial, sans-serif; 
+                margin: 20px; 
+                line-height: 1.6;
+                color: #2d3748;
+              }
+              .header { 
+                text-align: center; 
+                margin-bottom: 40px; 
+                border-bottom: 3px solid #4a639a; 
+                padding-bottom: 25px; 
+                background: linear-gradient(135deg, #4a639a 0%, #cc9e65 100%);
+                color: white;
+                padding: 30px;
+                margin: -20px -20px 40px -20px;
+              }
+              .logo { 
+                font-size: 28px; 
+                font-weight: bold; 
+                margin-bottom: 15px; 
+              }
+              .section { 
+                margin-bottom: 35px; 
+                background: #f7fafc; 
+                padding: 25px; 
+                border-radius: 10px; 
+                border-left: 5px solid #4a639a; 
+              }
+              .section h2 { 
+                color: #4a639a; 
+                border-bottom: 2px solid #e2e8f0; 
+                padding-bottom: 15px; 
+                margin-top: 0; 
+              }
+              .field { 
+                margin-bottom: 20px; 
+                display: flex; 
+                justify-content: space-between; 
+                align-items: start; 
+              }
+              .field strong { 
+                color: #2d3748; 
+                min-width: 200px; 
+                display: inline-block; 
+              }
+              .status { 
+                padding: 8px 16px; 
+                border-radius: 20px; 
+                font-weight: bold; 
+                display: inline-block; 
+                text-transform: uppercase; 
+                font-size: 12px; 
+              }
+              .status.new { background: #bee3f8; color: #2b6cb0; }
+              .status.investigating { background: #fed7aa; color: #c05621; }
+              .status.resolved { background: #c6f6d5; color: #276749; }
+              .status.closed { background: #e2e8f0; color: #4a5568; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <div class="logo">AILC TCHAD</div>
+              <div>Déclaration de Corruption N° ${report.trackingCode}</div>
+              <div style="font-size: 16px; margin-top: 10px;">Date: ${new Date(report.created_at).toLocaleDateString('fr-FR')}</div>
+            </div>
+            
+            <div class="section">
+              <h2>Informations Générales</h2>
+              <div class="field">
+                <strong>Numéro de dossier:</strong>
+                <span>${report.trackingCode}</span>
+              </div>
+              <div class="field">
+                <strong>Type de corruption:</strong>
+                <span>${report.corruption_type}</span>
+              </div>
+              <div class="field">
+                <strong>Secteur:</strong>
+                <span>${report.sector}</span>
+              </div>
+              <div class="field">
+                <strong>Gravité:</strong>
+                <span>${report.severity}</span>
+              </div>
+              <div class="field">
+                <strong>Statut:</strong>
+                <span class="status ${report.status}">${report.status}</span>
+              </div>
+              <div class="field">
+                <strong>Localisation:</strong>
+                <span>${report.location}</span>
+              </div>
+              ${report.amount ? `<div class="field"><strong>Montant:</strong><span>${report.amount}</span></div>` : ''}
+            </div>
+            
+            <div class="section">
+              <h2>Description des Faits</h2>
+              <p>${report.description}</p>
+            </div>
+            
+            ${report.reporter_name ? `
+            <div class="section">
+              <h2>Informations du Déclarant</h2>
+              <div class="field">
+                <strong>Nom:</strong>
+                <span>${report.reporter_name}</span>
+              </div>
+              ${report.reporter_email ? `<div class="field"><strong>Email:</strong><span>${report.reporter_email}</span></div>` : ''}
+              ${report.reporter_phone ? `<div class="field"><strong>Téléphone:</strong><span>${report.reporter_phone}</span></div>` : ''}
+            </div>` : ''}
+            
+            <div class="section">
+              <h2>Informations Système</h2>
+              <div class="field">
+                <strong>Date de création:</strong>
+                <span>${new Date(report.created_at).toLocaleString('fr-FR')}</span>
+              </div>
+              <div class="field">
+                <strong>Dernière mise à jour:</strong>
+                <span>${new Date(report.updated_at).toLocaleString('fr-FR')}</span>
+              </div>
+              <div class="field">
+                <strong>Niveau d'anonymat:</strong>
+                <span>${report.anonymity_level}</span>
+              </div>
+            </div>
+          </body>
+          </html>
+        `;
+
+        // Ajouter le PDF au dossier
+        folder.file(`declaration-${report.trackingCode}.html`, htmlContent);
+
+        // Ajouter un fichier info.txt avec les détails
+        const infoContent = `Informations sur la déclaration ${report.trackingCode}
+
+Numéro: ${report.trackingCode}
+Type: ${report.corruption_type}
+Secteur: ${report.sector}
+Statut: ${report.status}
+Date: ${new Date(report.created_at).toLocaleString('fr-FR')}
+`;
+        folder.file('info.txt', infoContent);
+
+        // Si il y a des fichiers joints, les télécharger et les ajouter
+        if (report.files && report.files.length > 0) {
+          const attachmentsFolder = folder.folder('fichiers-joints');
+          
+          for (const file of report.files) {
+            try {
+              // Simuler le téléchargement du fichier joint
+              // Dans un vrai système, il faudrait télécharger depuis S3 ou le serveur
+              const fileContent = `Fichier joint: ${file.name}
+Taille: ${file.size} bytes
+Type: ${file.type}
+
+Ce fichier doit être récupéré depuis le système de stockage.`;
+              attachmentsFolder?.file(`${file.name}.txt`, fileContent);
+            } catch (error) {
+              console.error(`Erreur lors de l'ajout du fichier ${file.name}:`, error);
+            }
+          }
+        }
+      }
+
+      // Générer le nom du fichier ZIP
+      const zipName = reportId ? 
+        `declaration-${dataToExport[0]?.trackingCode}.zip` : 
+        `declarations-ailc-${new Date().toISOString().split('T')[0]}.zip`;
+
+      // Générer et télécharger le ZIP
+      const zipBlob = await zip.generateAsync({type: 'blob'});
+      saveAs(zipBlob, zipName);
+      
+      alert(`Exportation ZIP réussie! ${dataToExport.length} déclaration(s) exportée(s).`);
+
+    } catch (error) {
+      console.error('Erreur lors de l\'export ZIP:', error);
+      alert('Erreur lors de l\'exportation ZIP');
     }
   };
 
@@ -891,7 +1103,7 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
       <div className="modal-overlay" onClick={closeReportModal}>
         <div className="modal-content" onClick={(e) => e.stopPropagation()}>
           <div className="modal-header">
-            <h3>Détails du Signalement #{selectedReport.tracking_code}</h3>
+            <h3>Détails du Signalement #{selectedReport.trackingCode}</h3>
             <button className="modal-close" onClick={closeReportModal}>✕</button>
           </div>
           
@@ -1023,7 +1235,7 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
                     <div className="timeline-date">{formatDate(selectedReport.created_at)}</div>
                     <div className="timeline-content">
                       <strong>Signalement créé</strong>
-                      <p>Code de suivi généré: {selectedReport.tracking_code}</p>
+                      <p>Code de suivi généré: {selectedReport.trackingCode}</p>
                     </div>
                   </div>
                   <div className="timeline-item">
@@ -1051,6 +1263,12 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
                     onClick={() => exportToPDF(selectedReport.id)}
                   >
                     📄 Exporter en PDF
+                  </button>
+                  <button 
+                    className="btn btn-secondary"
+                    onClick={() => exportToZip(selectedReport.id)}
+                  >
+                    📦 Exporter en ZIP
                   </button>
                   <select 
                     value={selectedReport.status}
@@ -1091,13 +1309,21 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
       <div className="dashboard-header">
         <h3 className="dashboard-title">Vue d'ensemble</h3>
         <p className="dashboard-subtitle">Statistiques et métriques des signalements</p>
-        <button 
-          className="btn btn-primary export-btn"
-          onClick={() => exportToPDF()}
-        >
-          📄 Exporter tout en PDF
-        </button>
       </div>
+        <div className="export-buttons">
+          <button 
+            className="btn btn-primary export-btn"
+            onClick={() => exportToPDF()}
+          >
+            📄 Exporter tout en PDF
+          </button>
+          <button 
+            className="btn btn-secondary export-btn"
+            onClick={() => exportToZip()}
+          >
+            📦 Exporter tout en ZIP
+          </button>
+        </div>
 
       {loading ? (
         <div className="loading-state">
@@ -1284,6 +1510,12 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
           >
             📄 Exporter tout
           </button>
+          <button 
+            className="btn btn-secondary export-btn"
+            onClick={() => exportToZip()}
+          >
+            📦 Exporter ZIP
+          </button>
         </div>
       </div>
 
@@ -1355,7 +1587,7 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
               <div className="report-header">
                 <div className="report-title">
                   <span className="report-type">{report.corruption_type}</span>
-                  <span className="report-code">#{report.tracking_code}</span>
+                  <span className="report-code">#{report.trackingCode}</span>
                 </div>
                 <div className="report-actions">
                   {getStatusBadge(report.status)}
@@ -1368,6 +1600,16 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
                     title="Exporter ce signalement"
                   >
                     📄
+                  </button>
+                  <button 
+                    className="action-btn export"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      exportToZip(report.id);
+                    }}
+                    title="Exporter ce signalement en ZIP"
+                  >
+                    📦
                   </button>
                 </div>
               </div>
@@ -1604,7 +1846,7 @@ export default function AdminPanel({ authToken, user, onBack, onEditUser }: Admi
                   <div key={report.id} className="report-summary-card">
                     <div className="report-summary-header">
                       <span className="report-type">{report.corruption_type}</span>
-                      <span className="report-code">#{report.tracking_code}</span>
+                      <span className="report-code">#{report.trackingCode}</span>
                     </div>
                     <div className="report-summary-details">
                       <div>Secteur: {report.sector}</div>

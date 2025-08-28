@@ -354,7 +354,7 @@ export default function ReportForm({ onBack, onSuccess }: ReportFormProps) {
             <option value="marche_public">Irrégularité dans les marchés publics</option>
             <option value="concussion">Concussion</option>
             <option value="racket">Racket</option>
-            <option value="autre">Autre</option>
+            <option value="autre">Autres</option>
           </select>
         </div>
 
@@ -556,7 +556,7 @@ export default function ReportForm({ onBack, onSuccess }: ReportFormProps) {
             <option value="informateur">Informateur</option>
             <option value="collegue">Collègue/proche</option>
             <option value="citoyen">Citoyen concerné</option>
-            <option value="autre">Autre</option>
+            <option value="autre">Autres</option>
           </select>
         </div>
       </div>
